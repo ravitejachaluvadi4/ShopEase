@@ -184,47 +184,83 @@
   }
 }
 
+/* Mobile header: keep branding/actions on row one and evenly space nav on row two. */
 @media (max-width: 600px) {
   .navbar-container {
-    min-height: 68px;
-    padding: 0 16px;
-    gap: 12px;
+    min-height: auto;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
+    padding: 12px 18px 0;
   }
 
   .navbar-logo {
-    font-size: 20px;
+    font-size: 21px;
+    line-height: 1.2;
+    margin: 0;
   }
 
-  .navbar-links {
-    gap: 12px;
+  .navbar-actions {
+    margin-left: auto;
   }
 
-  .navbar-links a {
-    font-size: 12px;
+  .navbar-account {
+    gap: 10px;
+  }
+
+  .navbar-avatar {
+    width: 36px;
+    height: 36px;
   }
 
   .navbar-logout {
-    min-height: 35px;
-    padding: 0 10px;
-  }
-}
-
-@media (max-width: 430px) {
-  .navbar-container {
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-
-  .navbar-logo {
-    margin-right: auto;
+    min-height: 36px;
+    padding: 0 13px;
+    font-size: 12px;
   }
 
   .navbar-links {
     order: 3;
     width: 100%;
-    justify-content: center;
-    padding-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0;
+    margin-top: 12px;
+    padding: 11px 2px 13px;
+    border-top: 1px solid var(--border);
+  }
+
+  .navbar-links a {
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .navbar-links a::after {
+    bottom: -6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar-container {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .navbar-logo {
+    font-size: 19px;
+  }
+
+  .navbar-links a {
+    font-size: 13px;
+  }
+
+  .navbar-account {
+    gap: 8px;
+  }
+
+  .navbar-logout {
+    padding: 0 10px;
   }
 }
