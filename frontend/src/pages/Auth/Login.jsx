@@ -128,53 +128,35 @@ function Login() {
         pendingAction?.type ===
         "add_to_cart"
       ) {
-        const response =
-          await apiRequest(
-            "/cart/add/",
-            {
-              method: "POST",
+        const alreadyInGuestCart = guestItems.some(
+          (item) =>
+            String(item.product?.id) ===
+            String(pendingAction.productId)
+        );
 
-              body: JSON.stringify({
-                product_id:
-                  pendingAction.productId,
+        if (!alreadyInGuestCart) {
+          const response = await apiRequest("/cart/add/", {
+            method: "POST",
+            body: JSON.stringify({
+              product_id: pendingAction.productId,
+              quantity: pendingAction.quantity || 1,
+            }),
+          });
 
-                quantity:
-                  pendingAction.quantity ||
-                  1,
-              }),
-            }
-          );
-
-        const responseText =
-          await response.text();
-
-        let data = {};
-
-        try {
-          data = responseText
-            ? JSON.parse(responseText)
-            : {};
-        } catch {
-          data = {};
-        }
-
-        if (!response.ok) {
-          throw new Error(
-            data.error ||
-              "Could not add the product to cart."
-          );
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(
+              data.error || "Could not add the product to cart."
+            );
+          }
         }
 
         navigate(returnPath, {
           replace: true,
-
           state: {
-            cartSuccess:
-              data.message ||
-              "Product added to cart successfully.",
+            cartSuccess: "Product added to cart successfully.",
           },
         });
-
         return;
       }
 
