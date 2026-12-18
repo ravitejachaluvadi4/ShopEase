@@ -36,6 +36,7 @@ function Cart() {
   const [updatingId, setUpdatingId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
 
@@ -233,6 +234,14 @@ function Cart() {
   };
 
   const handleCheckout = async () => {
+    if (isAuthenticated && getGuestCart().length > 0) {
+      await fetchCart();
+      if (getGuestCart().length > 0) {
+        setNotice("Some guest items could not sync yet. They are still saved in your cart; please try checkout again in a moment.");
+        return;
+      }
+    }
+
     const authenticated =
       await checkAuthentication();
 
@@ -404,10 +413,10 @@ function Cart() {
             </Link>
           </div>
 
-          {error && (
+          {(error || notice) && (
             <div className="cart-alert">
               <span>!</span>
-              {error}
+              {error || notice}
             </div>
           )}
 
