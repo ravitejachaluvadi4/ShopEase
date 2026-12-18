@@ -45,6 +45,12 @@ function Navbar() {
             Cart
           </Link>
 
+          {isAuthenticated && (
+            <Link to="/orders" className="navbar-orders">
+              Orders
+            </Link>
+          )}
+
         </nav>
 
         <div className="navbar-actions">
@@ -73,13 +79,6 @@ function Navbar() {
                 <span className="navbar-username">
                   {user?.username}
                 </span>
-              </Link>
-
-              <Link
-                to="/orders"
-                className="navbar-orders"
-              >
-                Orders
               </Link>
 
               <button
