@@ -12,12 +12,14 @@ import {
 import { apiRequest } from "../../config/Api";
 import { getProductImage } from "../../utils/ProductImages";
 import { addGuestCartItem } from "../../utils/GuestCart";
+import { useAuth } from "../../context/AuthContext";
 
 import AuthPrompt from "../../components/AuthPrompt/AuthPrompt";
 
 import "./Products.css";
 
 function Products() {
+  const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] =
     useSearchParams();
 
@@ -283,10 +285,7 @@ function Products() {
   const handleAddToCart = async (product) => {
     try {
       setFeedback("");
-      const authResponse = await apiRequest("/accounts/me/");
-      const authData = await authResponse.json().catch(() => ({}));
-
-      if (authResponse.ok && authData.authenticated) {
+      if (isAuthenticated) {
         const response = await apiRequest("/cart/add/", {
           method: "POST",
           body: JSON.stringify({ product_id: product.id, quantity: 1 }),
