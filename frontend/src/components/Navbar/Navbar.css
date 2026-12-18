@@ -203,10 +203,6 @@
     font-size: 12px;
   }
 
-  .navbar-orders {
-    display: none;
-  }
-
   .navbar-logout {
     min-height: 35px;
     padding: 0 10px;
