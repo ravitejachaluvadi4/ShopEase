@@ -4,6 +4,7 @@ import "./ProductDetails.css";
 
 import { apiRequest } from "../../config/Api";
 import { getProductImage } from "../../utils/ProductImages";
+import { addGuestCartItem } from "../../utils/GuestCart";
 import AuthPrompt from "../../components/AuthPrompt/AuthPrompt";
 
 function ProductDetails() {
@@ -91,64 +92,32 @@ function ProductDetails() {
   };
 
   const handleAddToCart = async () => {
-    if (!product || product.stock <= 0 || actionLoading) {
-      return;
-    }
-
-    const authenticated = await checkAuthentication();
-
-    if (!authenticated) {
-      showAuthPrompt({
-        type: "add_to_cart",
-        product,
-        productId: product.id,
-        quantity,
-      });
-      return;
-    }
+    if (!product || product.stock <= 0 || actionLoading) return;
 
     try {
       setActionLoading(true);
       setMessage("");
+      const authenticated = await checkAuthentication();
 
-      const response = await apiRequest("/cart/add/", {
-        method: "POST",
-        body: JSON.stringify({
-          product_id: product.id,
-          quantity,
-        }),
-      });
-
-      const text = await response.text();
-
-      let data = {};
-
-      if (text) {
-        try {
-          data = JSON.parse(text);
-        } catch {
-          throw new Error(
-            "Unable to read the cart response."
-          );
+      if (authenticated) {
+        const response = await apiRequest("/cart/add/", {
+          method: "POST",
+          body: JSON.stringify({
+            product_id: product.id,
+            quantity,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || data.message || "Unable to add product to cart.");
         }
+      } else {
+        addGuestCartItem(product, quantity);
       }
 
-      if (!response.ok) {
-        throw new Error(
-          data.error ||
-            data.message ||
-            "Unable to add product to cart."
-        );
-      }
-
-      setMessage(
-        `${product.name} added to your cart.`
-      );
+      setMessage(`${product.name} added to your cart.`);
     } catch (err) {
-      setMessage(
-        err.message ||
-          "Unable to add product to cart."
-      );
+      setMessage(err.message || "Unable to add product to cart.");
     } finally {
       setActionLoading(false);
     }

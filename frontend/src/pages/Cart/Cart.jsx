@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../config/Api";
 import { getProductImage } from "../../utils/ProductImages";
 import AuthPrompt from "../../components/AuthPrompt/AuthPrompt";
+import { useAuth } from "../../context/AuthContext";
+import { getGuestCart, updateGuestCartItem, removeGuestCartItem } from "../../utils/GuestCart";
 import "./Cart.css";
 
 function normalizeCartResponse(data) {
@@ -27,6 +29,7 @@ function normalizeCartResponse(data) {
 
 function Cart() {
   const navigate = useNavigate();
+  const { isAuthenticated, loading: authLoading } = useAuth();
 
   const [cart, setCart] = useState({ items: [] });
   const [loading, setLoading] = useState(true);
@@ -37,43 +40,38 @@ function Cart() {
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
 
   const fetchCart = async () => {
+    if (authLoading) return;
     try {
       setLoading(true);
       setError("");
 
-      const response = await apiRequest("/cart/");
-
-      const data = await response.json().catch(() => ({}));
-
-      /*
-       * Guests do not have a server-side cart.
-       * Treat an unauthenticated cart request as an empty cart
-       * instead of showing an error page.
-       */
-      if (response.status === 401 || response.status === 403) {
-        setCart({ items: [] });
+      if (!isAuthenticated) {
+        setCart({ items: getGuestCart() });
         return;
       }
 
+      const response = await apiRequest("/cart/");
+      const data = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        throw new Error(
-          data.error || "Unable to load cart."
-        );
+        if (response.status === 401 || response.status === 403) {
+          setCart({ items: getGuestCart() });
+          return;
+        }
+        throw new Error(data.error || "Unable to load cart.");
       }
 
       setCart(normalizeCartResponse(data));
     } catch (err) {
-      setError(
-        err.message || "Unable to load cart."
-      );
+      setError(err.message || "Unable to load cart.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchCart();
-  }, []);
+    if (!authLoading) fetchCart();
+  }, [authLoading, isAuthenticated]);
 
   const updateQuantity = async (item, newQuantity) => {
     const maxStock = Number(item?.product?.stock);
@@ -91,6 +89,11 @@ function Cart() {
     try {
       setUpdatingId(item.id);
       setError("");
+
+      if (!isAuthenticated) {
+        setCart({ items: updateGuestCartItem(item.id, newQuantity) });
+        return;
+      }
 
       const response = await apiRequest(
         `/cart/${item.id}/update/`,
@@ -131,6 +134,11 @@ function Cart() {
     try {
       setRemovingId(itemId);
       setError("");
+
+      if (!isAuthenticated) {
+        setCart({ items: removeGuestCartItem(itemId) });
+        return;
+      }
 
       const response = await apiRequest(
         `/cart/${itemId}/remove/`,

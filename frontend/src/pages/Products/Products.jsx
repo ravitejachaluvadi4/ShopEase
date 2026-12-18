@@ -11,6 +11,7 @@ import {
 
 import { apiRequest } from "../../config/Api";
 import { getProductImage } from "../../utils/ProductImages";
+import { addGuestCartItem } from "../../utils/GuestCart";
 
 import AuthPrompt from "../../components/AuthPrompt/AuthPrompt";
 
@@ -279,100 +280,30 @@ function Products() {
    * =========================================
    */
 
-  const handleAddToCart = async (
-    product
-  ) => {
+  const handleAddToCart = async (product) => {
     try {
       setFeedback("");
+      const authResponse = await apiRequest("/accounts/me/");
+      const authData = await authResponse.json().catch(() => ({}));
 
-      /*
-       * Check authentication first.
-       */
-
-      const authResponse =
-        await apiRequest(
-          "/accounts/me/"
-        );
-
-      const authData =
-        await authResponse.json();
-
-      /*
-       * Guest user
-       */
-
-      if (
-        !authResponse.ok ||
-        !authData.authenticated
-      ) {
-        setPendingAction({
-          type: "add_to_cart",
-          product,
-          productId: product.id,
-          quantity: 1,
+      if (authResponse.ok && authData.authenticated) {
+        const response = await apiRequest("/cart/add/", {
+          method: "POST",
+          body: JSON.stringify({ product_id: product.id, quantity: 1 }),
         });
-
-        setShowAuthPrompt(true);
-
-        return;
-      }
-
-      /*
-       * Logged-in user
-       */
-
-      const response =
-        await apiRequest(
-          "/cart/add/",
-          {
-            method: "POST",
-
-            body: JSON.stringify({
-              product_id:
-                product.id,
-
-              quantity: 1,
-            }),
-          }
-        );
-
-      const text =
-        await response.text();
-
-      let data = {};
-
-      if (text) {
-        try {
-          data = JSON.parse(text);
-        } catch {
-          data = {};
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to add product to cart.");
         }
+      } else {
+        addGuestCartItem(product, 1);
       }
 
-      if (!response.ok) {
-        throw new Error(
-          data.error ||
-            "Unable to add product to cart."
-        );
-      }
-
-      setFeedback(
-        `${product.name} added to cart.`
-      );
-
-      setTimeout(() => {
-        setFeedback("");
-      }, 2500);
-
+      setFeedback(`${product.name} added to cart.`);
+      setTimeout(() => setFeedback(""), 2500);
     } catch (err) {
-      setFeedback(
-        err.message ||
-          "Unable to add product to cart."
-      );
-
-      setTimeout(() => {
-        setFeedback("");
-      }, 3000);
+      setFeedback(err.message || "Unable to add product to cart.");
+      setTimeout(() => setFeedback(""), 3000);
     }
   };
 
