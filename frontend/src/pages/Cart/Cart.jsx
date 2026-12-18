@@ -36,6 +36,7 @@ function Cart() {
   const [updatingId, setUpdatingId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
 
@@ -50,6 +51,26 @@ function Cart() {
         return;
       }
 
+      // Retry any guest-cart items that did not merge during login.
+      // Keep failed items visible locally until the server accepts them.
+      const pendingGuestItems = getGuestCart();
+      for (const guestItem of pendingGuestItems) {
+        try {
+          const mergeResponse = await apiRequest("/cart/add/", {
+            method: "POST",
+            body: JSON.stringify({
+              product_id: guestItem.product?.id,
+              quantity: guestItem.quantity || 1,
+            }),
+          });
+          if (mergeResponse.ok) {
+            removeGuestCartItem(guestItem.id);
+          }
+        } catch {
+          // Leave this item in local storage and show it below.
+        }
+      }
+
       const response = await apiRequest("/cart/");
       const data = await response.json().catch(() => ({}));
 
@@ -61,7 +82,15 @@ function Cart() {
         throw new Error(data.error || "Unable to load cart.");
       }
 
-      setCart(normalizeCartResponse(data));
+      const serverCart = normalizeCartResponse(data);
+      const remainingGuestItems = getGuestCart().map((item) => ({
+        ...item,
+        isGuestItem: true,
+      }));
+      setCart({
+        ...serverCart,
+        items: [...(serverCart.items || []), ...remainingGuestItems],
+      });
     } catch (err) {
       setError(err.message || "Unable to load cart.");
     } finally {
@@ -90,8 +119,14 @@ function Cart() {
       setUpdatingId(item.id);
       setError("");
 
-      if (!isAuthenticated) {
-        setCart({ items: updateGuestCartItem(item.id, newQuantity) });
+      if (!isAuthenticated || item.isGuestItem) {
+        setCart((current) => ({
+          ...current,
+          items: updateGuestCartItem(item.id, newQuantity).map((entry) => ({
+            ...entry,
+            isGuestItem: true,
+          })).concat(current.items.filter((entry) => !String(entry.id).startsWith("guest-"))),
+        }));
         return;
       }
 
@@ -135,8 +170,15 @@ function Cart() {
       setRemovingId(itemId);
       setError("");
 
-      if (!isAuthenticated) {
-        setCart({ items: removeGuestCartItem(itemId) });
+      if (!isAuthenticated || String(itemId).startsWith("guest-")) {
+        const remaining = removeGuestCartItem(itemId);
+        setCart((current) => ({
+          ...current,
+          items: [
+            ...current.items.filter((entry) => !String(entry.id).startsWith("guest-")),
+            ...remaining.map((entry) => ({ ...entry, isGuestItem: true })),
+          ],
+        }));
         return;
       }
 
@@ -192,6 +234,14 @@ function Cart() {
   };
 
   const handleCheckout = async () => {
+    if (isAuthenticated && getGuestCart().length > 0) {
+      await fetchCart();
+      if (getGuestCart().length > 0) {
+        setNotice("Some guest items could not sync yet. They are still saved in your cart; please try checkout again in a moment.");
+        return;
+      }
+    }
+
     const authenticated =
       await checkAuthentication();
 
@@ -363,10 +413,10 @@ function Cart() {
             </Link>
           </div>
 
-          {error && (
+          {(error || notice) && (
             <div className="cart-alert">
               <span>!</span>
-              {error}
+              {error || notice}
             </div>
           )}
 

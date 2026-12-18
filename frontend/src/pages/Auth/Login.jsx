@@ -105,16 +105,21 @@ function Login() {
       let mergeFailures = 0;
 
       for (const item of guestItems) {
-        const response = await apiRequest("/cart/add/", {
-          method: "POST",
-          body: JSON.stringify({
-            product_id: item.product?.id,
-            quantity: item.quantity || 1,
-          }),
-        });
-        if (response.ok) {
-          removeGuestCartItem(item.id);
-        } else {
+        try {
+          const response = await apiRequest("/cart/add/", {
+            method: "POST",
+            body: JSON.stringify({
+              product_id: item.product?.id,
+              quantity: item.quantity || 1,
+            }),
+          });
+          if (response.ok) {
+            removeGuestCartItem(item.id);
+          } else {
+            mergeFailures += 1;
+          }
+        } catch {
+          // Authentication succeeded; retain this item for retry from the cart page.
           mergeFailures += 1;
         }
       }
