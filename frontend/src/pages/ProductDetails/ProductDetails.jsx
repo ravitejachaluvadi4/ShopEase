@@ -5,11 +5,13 @@ import "./ProductDetails.css";
 import { apiRequest } from "../../config/Api";
 import { getProductImage } from "../../utils/ProductImages";
 import { addGuestCartItem } from "../../utils/GuestCart";
+import { useAuth } from "../../context/AuthContext";
 import AuthPrompt from "../../components/AuthPrompt/AuthPrompt";
 
 function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
@@ -97,9 +99,7 @@ function ProductDetails() {
     try {
       setActionLoading(true);
       setMessage("");
-      const authenticated = await checkAuthentication();
-
-      if (authenticated) {
+      if (isAuthenticated) {
         const response = await apiRequest("/cart/add/", {
           method: "POST",
           body: JSON.stringify({
