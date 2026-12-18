@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../config/Api";
+import { useAuth } from "../../context/AuthContext";
 import { getProductImage } from "../../utils/ProductImages";
 import "./Checkout.css";
 
 function Checkout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated, loading: authLoading } = useAuth();
 
   const buyNow = Boolean(location.state?.buyNow);
   const buyNowProduct = location.state?.product;
@@ -93,6 +95,16 @@ function Checkout() {
    */
 
   useEffect(() => {
+    if (authLoading) return;
+
+    if (!isAuthenticated) {
+      navigate("/login", {
+        replace: true,
+        state: { returnPath: "/checkout" },
+      });
+      return;
+    }
+
     if (buyNow) {
       setLoading(false);
       return;
@@ -103,43 +115,28 @@ function Checkout() {
         setLoading(true);
         setError("");
 
-        const response = await apiRequest(
-          "/cart/"
-        );
-
-        const data = await response.json();
+        const response = await apiRequest("/cart/");
+        const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-          throw new Error(
-            data.error ||
-              "Unable to load cart."
-          );
+          throw new Error(data.error || "Unable to load cart.");
         }
 
-        if (
-          !data.items ||
-          data.items.length === 0
-        ) {
-          navigate("/cart", {
-            replace: true,
-          });
-
+        if (!data.items || data.items.length === 0) {
+          navigate("/cart", { replace: true });
           return;
         }
 
         setCart(data);
       } catch (err) {
-        setError(
-          err.message ||
-            "Unable to load cart."
-        );
+        setError(err.message || "Unable to load cart.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchCart();
-  }, [buyNow, navigate]);
+  }, [buyNow, navigate, authLoading, isAuthenticated]);
 
   /*
    * --------------------------------------------------
